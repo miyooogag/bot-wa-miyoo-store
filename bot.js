@@ -41,6 +41,8 @@ const PRODUK = `Produk MIYOO STORE:
 
 Lihat dan beli di: ${STORE_URL}/products/canva-invite`;
 
+let pairingRequested = false;
+
 async function start() {
   const { state, saveCreds } = await useMultiFileAuthState('auth');
   const sock = makeWASocket({ auth: state, printQRInTerminal: false });
@@ -48,7 +50,10 @@ async function start() {
   // contoh 6281234567890 (kode negara, tanpa + dan tanpa spasi).
   // Bot akan cetak kode 8 huruf di log, kamu masukkan kode itu di HP:
   // WhatsApp > Pengaturan > Perangkat Tertaut > Tautkan dengan nomor telepon.
-  if (!state.creds.registered && process.env.WA_BOT_NUMBER) {
+  // PENTING: kode hanya diminta SEKALI per proses. Kalau bot reconnect,
+  // jangan minta kode baru, karena kode lama jadi tidak berlaku.
+  if (!state.creds.registered && process.env.WA_BOT_NUMBER && !pairingRequested) {
+    pairingRequested = true;
     setTimeout(async () => {
       try {
         const code = await sock.requestPairingCode(process.env.WA_BOT_NUMBER.trim());
@@ -64,7 +69,9 @@ async function start() {
     if (connection === 'close') {
       const shouldReconnect = lastDisconnect?.error?.output?.statusCode !== DisconnectReason.loggedOut;
       console.log('Koneksi tertutup, reconnect?', shouldReconnect);
-      if (shouldReconnect) start();
+      // Jangan reconnect langsung: tunggu 15 detik supaya kode pairing
+      // yang sudah dicetak tidak langsung diganti kode baru.
+      if (shouldReconnect) setTimeout(start, 15000);
     } else if (connection === 'open') {
       console.log('Bot WA online!');
     }
