@@ -18,7 +18,7 @@
 1. Install Node.js 18+
 2. `npm install`
 3. `npm start`
-4. Scan QR yang muncul dengan WhatsApp di HP (Linked Devices)
+4. Lihat kode pairing 8 huruf di log (`KODE PAIRING WA:`), lalu masukkan di WhatsApp HP (Pengaturan > Perangkat Tertaut > Tautkan dengan nomor telepon)
 5. Bot online selama laptop/server menyala
 
 ## File
