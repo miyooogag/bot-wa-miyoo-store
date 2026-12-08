@@ -10,18 +10,30 @@ const fs = require('fs');
 const STORE_URL = 'https://miyoo-store.vercel.app';
 const OWNER_WA = '6281533278757';
 
-const MENU = `Halo, selamat datang di MIYOO STORE!
-Toko digital — Your Digital Needs, One Elegant Place.
+const MENU = `╭─「 MIYOO STORE 」─╮
+│ Your Digital Needs,
+│ One Elegant Place
+╰─────────────────╯
 
-Panel perintah:
-!menu — tampilkan menu ini
+Halo! Selamat datang di MIYOO STORE.
+Ketik salah satu perintah di bawah ini:
+
+🛍️ TOKO
 !produk — daftar produk
 !harga — harga produk
 !order — cara order
+!cekpesanan <kode> — cek status pesanan
+!bayar — cara bayar
+!cs — hubungi Owner
+
+🎵 SERU-SERUAN
 !lagu <judul> — cari lagu
 !stiker — kirim foto dengan caption !stiker, jadi stiker
+!quotes — kata-kata motivasi
+!gambar <kata> — cari gambar
 
-Web toko: ${STORE_URL}`;
+🌐 Web toko: ${STORE_URL}
+💬 Owner: wa.me/${OWNER_WA}`;
 
 const PRODUK = `Produk MIYOO STORE:
 1. Canva Invite — Rp1.000
@@ -31,7 +43,19 @@ Lihat dan beli di: ${STORE_URL}/products/canva-invite`;
 
 async function start() {
   const { state, saveCreds } = await useMultiFileAuthState('auth');
-  const sock = makeWASocket({ auth: state, printQRInTerminal: true });
+  const sock = makeWASocket({ auth: state, printQRInTerminal: false });
+  // Pairing code: isi nomor bot di Railway Variables sebagai WA_BOT_NUMBER,
+  // contoh 6281234567890 (kode negara, tanpa + dan tanpa spasi).
+  // Bot akan cetak kode 8 huruf di log, kamu masukkan kode itu di HP:
+  // WhatsApp > Pengaturan > Perangkat Tertaut > Tautkan dengan nomor telepon.
+  if (!state.creds.registered && process.env.WA_BOT_NUMBER) {
+    setTimeout(async () => {
+      try {
+        const code = await sock.requestPairingCode(process.env.WA_BOT_NUMBER.trim());
+        console.log('KODE PAIRING WA:', code, '— masukkan kode ini di WhatsApp HP kamu.');
+      } catch (e) { console.log('Gagal minta kode pairing:', e.message); }
+    }, 3000);
+  }
 
   sock.ev.on('creds.update', saveCreds);
 
@@ -67,6 +91,24 @@ async function start() {
         await sock.sendMessage(from, { text: 'Canva Invite — Rp1.000\nBeli di: ' + STORE_URL + '/products/canva-invite' });
       } else if (lower === '!order') {
         await sock.sendMessage(from, { text: 'Cara order:\n1. Buka ' + STORE_URL + '\n2. Pilih produk, klik Beli sekarang\n3. Isi nama, email, WhatsApp\n4. Simpan kode pesananmu\n5. Hubungi Owner via tombol WhatsApp di web untuk pembayaran' });
+      } else if (lower === '!bayar') {
+        await sock.sendMessage(from, { text: 'Cara bayar:\n• Transfer bank — hubungi Owner untuk nomor rekening\n• QRIS — hubungi Owner untuk QRIS\nSetelah bayar, kirim bukti ke Owner di wa.me/' + OWNER_WA + '\nWeb: ' + STORE_URL });
+      } else if (lower === '!cs') {
+        await sock.sendMessage(from, { text: 'Hubungi Owner MIYOO STORE di sini: https://wa.me/' + OWNER_WA });
+      } else if (lower.startsWith('!cekpesanan ')) {
+        const kode = cmd.slice(13).trim().toUpperCase();
+        await sock.sendMessage(from, { text: `Cek pesanan ${kode} di sini:\n${STORE_URL}/orders/${kode}\n\nDi halaman itu kamu bisa lihat produk, total, status pembayaran, dan status pesananmu.` });
+      } else if (lower === '!quotes') {
+        const quotes = [
+          'Jangan menyerah, hari ini mungkin berat, tapi besok bisa lebih baik.',
+          'Sedikit demi sedikit, lama-lama menjadi bukit.',
+          'Belanja boleh, tapi ingat tabungan juga ya.',
+        ];
+        await sock.sendMessage(from, { text: quotes[Math.floor(Math.random() * quotes.length)] });
+      } else if (lower.startsWith('!gambar ')) {
+        const kata = cmd.slice(8).trim();
+        const q = encodeURIComponent(kata);
+        await sock.sendMessage(from, { text: `Gambar "${kata}":\nhttps://www.google.com/search?tbm=isch&q=${q}` });
       } else if (lower.startsWith('!lagu ')) {
         const judul = cmd.slice(6).trim();
         if (!judul) return sock.sendMessage(from, { text: 'Tulis judul lagunya, contoh: !lagu bunga maaf' });
